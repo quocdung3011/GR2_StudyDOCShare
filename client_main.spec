@@ -1,12 +1,18 @@
 # -*- mode: python ; coding: utf-8 -*-
+import os
 
+datas = []
+if os.path.exists('assets/app.ico'):
+    datas.append(('assets/app.ico', 'assets'))
+
+icon_file = 'assets/app.ico' if os.path.exists('assets/app.ico') else None
 
 a = Analysis(
     ['client/client_main.py'],
     pathex=['.'],
     binaries=[],
-    datas=[],
-    hiddenimports=[],
+    datas=datas,
+    hiddenimports=['customtkinter'],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
@@ -32,6 +38,7 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
+    icon=icon_file,
 )
 coll = COLLECT(
     exe,

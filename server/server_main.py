@@ -8,56 +8,66 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 from shared.protocol import Protocol
 from server.database import init_db
 from server.services import (
-    SESSIONS, handle_register, handle_login, handle_list_files,
+    get_session, handle_register, handle_login, handle_logout, handle_list_files,
     handle_create_folder, handle_search_files, handle_delete_node,
     handle_rename_node, handle_chmod_node, handle_upload_file, handle_download_file
 )
 
 HOST = '0.0.0.0'
 PORT = 2100
+CLIENT_TIMEOUT = 60.0
 
 def handle_client(client_socket, client_address):
     print(f"[*] [MỚI] Client kết nối từ: {client_address}")
+    client_socket.settimeout(CLIENT_TIMEOUT)
     try:
         while True:
-            data = client_socket.recv(4096)
-            if not data:
-                break
-            
-            request = Protocol.parse_message(data)
-            if not request:
-                client_socket.sendall(Protocol.create_response(400, "Gói tin không hợp lệ!"))
+            try:
+                request = Protocol.recv_message(client_socket)
+            except ValueError as e:
+                Protocol.send_response(client_socket, 400, f"Gói tin không hợp lệ: {e}")
                 continue
-            
+
+            if request is None:
+                break
+
             action = request.get("action")
             req_data = request.get("data", {})
+            if not isinstance(req_data, dict):
+                req_data = {}
             token = request.get("token")
-            user_info = SESSIONS.get(token)
+            user_info = get_session(token)
 
-            if action == "REGISTER":
-                client_socket.sendall(handle_register(req_data))
+            if action == "PING":
+                Protocol.send_response(client_socket, 200, "PONG")
+                continue
+            elif action == "REGISTER":
+                Protocol.send_raw(client_socket, handle_register(req_data))
                 continue
             elif action == "LOGIN":
-                client_socket.sendall(handle_login(req_data))
+                Protocol.send_raw(client_socket, handle_login(req_data))
+                continue
+            elif action == "LOGOUT":
+                Protocol.send_raw(client_socket, handle_logout(token))
                 continue
 
-            login_required = ["CREATE_FOLDER", "UPLOAD_FILE", "DELETE_NODE", "RENAME_NODE", "CHMOD_NODE"]
+            login_required = ["CREATE_FOLDER", "UPLOAD_FILE", "DOWNLOAD_FILE", "DELETE_NODE", "RENAME_NODE", "CHMOD_NODE"]
             if action in login_required and not user_info:
-                client_socket.sendall(Protocol.create_response(401, "Bạn cần đăng nhập để thực hiện chức năng này!"))
+                Protocol.send_response(client_socket, 401, "Bạn cần đăng nhập để thực hiện chức năng này!")
                 continue
 
             if action == "LIST_FILES":
-                client_socket.sendall(handle_list_files(req_data, user_info))
+                Protocol.send_raw(client_socket, handle_list_files(req_data, user_info))
             elif action == "SEARCH_FILES":
-                client_socket.sendall(handle_search_files(req_data, user_info))
+                Protocol.send_raw(client_socket, handle_search_files(req_data, user_info))
             elif action == "CREATE_FOLDER":
-                client_socket.sendall(handle_create_folder(req_data, user_info))
+                Protocol.send_raw(client_socket, handle_create_folder(req_data, user_info))
             elif action == "DELETE_NODE":
-                client_socket.sendall(handle_delete_node(req_data, user_info))
+                Protocol.send_raw(client_socket, handle_delete_node(req_data, user_info))
             elif action == "RENAME_NODE":
-                client_socket.sendall(handle_rename_node(req_data, user_info))
+                Protocol.send_raw(client_socket, handle_rename_node(req_data, user_info))
             elif action == "CHMOD_NODE":
-                client_socket.sendall(handle_chmod_node(req_data, user_info))
+                Protocol.send_raw(client_socket, handle_chmod_node(req_data, user_info))
             elif action == "UPLOAD_FILE":
                 handle_upload_file(client_socket, req_data, user_info)
                 continue
@@ -65,8 +75,12 @@ def handle_client(client_socket, client_address):
                 handle_download_file(client_socket, req_data, user_info)
                 continue
             else:
-                client_socket.sendall(Protocol.create_response(404, "Lệnh không hỗ trợ."))
+                Protocol.send_response(client_socket, 404, "Lệnh không hỗ trợ.")
 
+    except socket.timeout:
+        print(f"[TIMEOUT] Client {client_address} quá thời gian chờ.")
+    except ConnectionError as e:
+        print(f"[NGẮT KẾT NỐI] Client {client_address}: {e}")
     except Exception as e:
         print(f"[LỖI] Client {client_address}: {e}")
     finally:

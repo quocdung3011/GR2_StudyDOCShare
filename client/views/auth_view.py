@@ -1,3 +1,4 @@
+import threading
 import customtkinter as ctk
 from tkinter import messagebox
 from client.network import NetworkClient
@@ -7,14 +8,43 @@ class AuthView(ctk.CTkFrame):
         super().__init__(parent)
         self.on_login_success = on_login_success
 
-        self.tabview = ctk.CTkTabview(self, width=400, height=500)
-        self.tabview.pack(padx=20, pady=20, fill="both", expand=True)
+        self.tabview = ctk.CTkTabview(self, width=400, height=460)
+        self.tabview.pack(padx=20, pady=(20, 8), fill="both", expand=True)
 
         self.tab_login = self.tabview.add("Đăng Nhập")
         self.tab_register = self.tabview.add("Đăng Ký")
 
         self.setup_login_tab()
         self.setup_register_tab()
+
+        # Thanh trạng thái kết nối Server
+        status_bar = ctk.CTkFrame(self, height=34, fg_color="transparent")
+        status_bar.pack(fill="x", padx=20, pady=(0, 12))
+
+        self.lbl_conn = ctk.CTkLabel(status_bar, text="🟡 Đang kiểm tra kết nối Server...", font=("Arial", 11))
+        self.lbl_conn.pack(side="left")
+
+        btn_recheck = ctk.CTkButton(status_bar, text="↻ Kiểm tra", width=80, height=24, fg_color="gray", command=self.check_connection)
+        btn_recheck.pack(side="right")
+
+        self.check_connection()
+
+    def check_connection(self):
+        self.lbl_conn.configure(text="🟡 Đang kiểm tra kết nối Server...", text_color="orange")
+
+        def worker():
+            online = NetworkClient.ping()
+            self.after(0, lambda: self._update_conn_status(online))
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _update_conn_status(self, online):
+        if not self.winfo_exists():
+            return
+        if online:
+            self.lbl_conn.configure(text="🟢 Server: Online", text_color="green")
+        else:
+            self.lbl_conn.configure(text="🔴 Server: Offline (kiểm tra server)", text_color="red")
 
     def setup_login_tab(self):
         title = ctk.CTkLabel(self.tab_login, text="ĐĂNG NHẬP", font=("Arial", 22, "bold"))
@@ -25,6 +55,7 @@ class AuthView(ctk.CTkFrame):
 
         self.login_pass = ctk.CTkEntry(self.tab_login, placeholder_text="Mật khẩu", show="*", width=280)
         self.login_pass.pack(pady=8)
+        self.login_pass.bind("<Return>", lambda event: self.handle_login())
 
         btn_login = ctk.CTkButton(self.tab_login, text="Đăng Nhập", command=self.handle_login, width=280)
         btn_login.pack(pady=10)

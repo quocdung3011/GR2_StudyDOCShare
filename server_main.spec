@@ -1,12 +1,18 @@
 # -*- mode: python ; coding: utf-8 -*-
+import os
 
+datas = []
+if os.path.exists('data/schema.sql'):
+    datas.append(('data/schema.sql', 'data'))
+
+icon_file = 'assets/app.ico' if os.path.exists('assets/app.ico') else None
 
 a = Analysis(
     ['server/server_main.py'],
     pathex=['.'],
     binaries=[],
-    datas=[],
-    hiddenimports=[],
+    datas=datas,
+    hiddenimports=['sqlite3'],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
@@ -32,6 +38,7 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
+    icon=icon_file,
 )
 coll = COLLECT(
     exe,

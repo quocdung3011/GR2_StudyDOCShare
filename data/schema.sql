@@ -22,6 +22,8 @@ CREATE TABLE IF NOT EXISTS documents (
     storage_path TEXT NOT NULL,
     owner_id INTEGER NOT NULL,
     course_id INTEGER,
+    course_name TEXT DEFAULT '',
+    description TEXT DEFAULT '',
     parent_id INTEGER DEFAULT 0,
     is_directory BOOLEAN DEFAULT 0,
     permission INTEGER DEFAULT 755,

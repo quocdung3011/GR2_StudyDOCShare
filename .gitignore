@@ -1,0 +1,38 @@
+# Python cache & bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.docx
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# PyInstaller build artifacts
+build/
+dist/
+
+# Runtime SQLite database files
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/*.db-journal
+
+# Uploaded user documents (keep directory structure via .gitkeep)
+server/storage/*
+!server/storage/.gitkeep
+
+# Temporary / Office lock files
+~$*
+*.tmp
+
+# Local context dump files
+context_tree.txt
+studydocshare_context.txt
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
