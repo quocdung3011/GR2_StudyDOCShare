@@ -91,10 +91,3 @@ Kết quả xuất ra tại:
 
 ---
 
-## Ghi chú Git
-
-Các file/thư mục sau được loại trừ khỏi repository qua `.gitignore`:
-- `build/`, `dist/`, `__pycache__/`
-- `data/*.db`, `data/*.db-wal`, `data/*.db-shm`
-- `server/storage/*` (chỉ giữ lại `.gitkeep`)
-- File tạm / khóa của Office (`~$*`, `*.tmp`)
